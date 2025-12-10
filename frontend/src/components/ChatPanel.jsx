@@ -27,9 +27,14 @@ function ChatPanel({ objectId, ownerId }) {
   const [helper, setHelper] = useState("");
   const socketRef = useRef(null);
   const listRef = useRef(null);
-  const ownerIdStr = typeof ownerId === "object" ? ownerId?._id || ownerId?.id : ownerId;
-  const isOwner = ownerIdStr && user?.id && ownerIdStr === user.id;
+  const ownerIdStr = normalizeId(ownerId);
+  const isOwner = ownerIdStr && user?.id && ownerIdStr === normalizeId(user.id);
   const currentUserId = user?.id || "";
+
+  // Reset selection when switching between different chats
+  useEffect(() => {
+    setSelectedUserId(null);
+  }, [objectId]);
 
   // Load history
   useEffect(() => {
@@ -89,13 +94,31 @@ function ChatPanel({ objectId, ownerId }) {
   }, [messages, ownerIdStr]);
 
   useEffect(() => {
-    if (isOwner && participants.length > 0 && !selectedUserId) {
-      setSelectedUserId(participants[0].id);
+    if (!isOwner) return;
+    if (participants.length === 0) {
+      if (selectedUserId !== null) {
+        setSelectedUserId(null);
+      }
+      return;
+    }
+    const stillExists = participants.some((p) => p.id === selectedUserId);
+    if (!stillExists) {
+      setSelectedUserId(participants[0].id || null);
     }
   }, [isOwner, participants, selectedUserId]);
 
   const filteredMessages = useMemo(() => {
     if (messages.length === 0) return [];
+
+    // If the API did not send the ownerId (happens para quem nÇœo Ç‰ o autor), mostrar tudo o que envolve o utilizador atual.
+    if (!ownerIdStr) {
+      return messages.filter((msg) => {
+        const senderId = normalizeId(msg.userId);
+        const recipientId = normalizeId(msg.recipientId);
+        return senderId === currentUserId || recipientId === currentUserId || !recipientId;
+      });
+    }
+
     if (isOwner) {
       if (!selectedUserId || selectedUserId === "all") return messages;
       return messages.filter((msg) => {
