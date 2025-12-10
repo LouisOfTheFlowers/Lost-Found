@@ -149,6 +149,19 @@ app.get("/api/chats", requireAuth, async (req, res) => {
       .sort({ createdAt: -1 })
       .lean();
 
+    // Fetch object details for all objectIds we have messages for (covers cases where user is not the owner).
+    const messageObjectIds = Array.from(
+      new Set(
+        relatedMessages
+          .map((m) => m.objectId?.toString())
+          .filter(Boolean)
+      )
+    );
+    const objectsFromMessages = await ObjectItem.find({ _id: { $in: messageObjectIds } })
+      .select("title type owner")
+      .lean();
+    const objectMap = new Map(objectsFromMessages.map((o) => [o._id.toString(), o]));
+
     const conversations = new Map();
 
     const addConversation = (objectId, title, type, owner) => {
@@ -170,7 +183,8 @@ app.get("/api/chats", requireAuth, async (req, res) => {
       const objId = msg.objectId?.toString();
       if (!objId) return;
       const owned = ownedMap.get(objId);
-      const convo = addConversation(objId, owned?.title, owned?.type, owned?.owner);
+      const obj = owned || objectMap.get(objId);
+      const convo = addConversation(objId, obj?.title, obj?.type, obj?.owner);
       const senderId = msg.userId?.toString();
       const recipientId = msg.recipientId?.toString();
       if (senderId) convo.participants.set(senderId, { id: senderId, name: msg.userName, email: msg.userEmail });
