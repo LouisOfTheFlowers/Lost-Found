@@ -1,3 +1,4 @@
+// Route guard for authenticated pages.
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 

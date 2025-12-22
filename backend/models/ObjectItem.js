@@ -1,3 +1,4 @@
+// Object item schema definition.
 import mongoose from "mongoose";
 
 const objectItemSchema = new mongoose.Schema(

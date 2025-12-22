@@ -1,3 +1,4 @@
+// Notification schema for realtime alerts.
 import mongoose from "mongoose";
 
 const notificationSchema = new mongoose.Schema(

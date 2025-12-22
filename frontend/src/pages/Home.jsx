@@ -1,3 +1,4 @@
+// Home page with filters and object list.
 ﻿import { useEffect, useMemo, useState } from "react";
 import api from "../api/api";
 import ObjectCard from "../components/ObjectCard";

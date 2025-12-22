@@ -1,3 +1,4 @@
+// Notification state and socket listener.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { io } from "socket.io-client";
 import api from "../api/api";

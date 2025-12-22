@@ -1,3 +1,4 @@
+// Message schema for chat history.
 import mongoose from "mongoose";
 
 const messageSchema = new mongoose.Schema(

@@ -1,3 +1,4 @@
+// App footer.
 import "./Footer.css";
 
 function Footer() {

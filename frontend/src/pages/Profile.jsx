@@ -1,3 +1,4 @@
+// Profile page with user stats.
 ﻿import { useEffect, useMemo, useState } from "react";
 import api from "../api/api";
 import ObjectCard from "../components/ObjectCard";

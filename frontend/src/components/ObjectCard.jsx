@@ -1,3 +1,4 @@
+// Card view for object listings.
 import { Link } from "react-router-dom";
 import "./ObjectCard.css";
 

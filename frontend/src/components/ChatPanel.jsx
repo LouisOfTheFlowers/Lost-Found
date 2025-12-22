@@ -1,3 +1,4 @@
+// Conversation UI and socket messaging.
 ﻿import { useEffect, useMemo, useRef, useState } from "react";
 import { io } from "socket.io-client";
 import api from "../api/api";

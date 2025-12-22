@@ -1,3 +1,4 @@
+// JWT auth middleware for protected routes.
 import jwt from "jsonwebtoken";
 
 export function requireAuth(req, res, next) {

@@ -1,3 +1,4 @@
+// Chat inbox list and conversation panel.
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import api from "../api/api";
