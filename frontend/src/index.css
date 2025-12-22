@@ -491,14 +491,15 @@ a {
   justify-content: center;
   background: linear-gradient(90deg, #5c2d91, #7f56d9);
   color: #fff;
-  border: none;
-  padding: 0.7rem 1.2rem;
+  padding: 0.7rem 1.2rem;  
+  border: #5c2d91 solid 1px;
   border-radius: 10px;
   cursor: pointer;
   font-weight: 700;
   gap: 0.35rem;
   transition: transform 0.1s ease, box-shadow 0.2s ease;
   text-decoration: none;
+
 }
 
 .primary-btn:disabled {
@@ -509,6 +510,8 @@ a {
 .primary-btn:hover:not(:disabled) {
   transform: translateY(-1px);
   box-shadow: 0 10px 24px rgba(98, 64, 159, 0.35);
+  
+  
 }
 
 .submit-btn {
@@ -701,6 +704,10 @@ a {
 }
 
 .chat-list__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
   text-align: left;
   padding: 0.75rem 0.85rem;
   border: 1px solid #ece9f5;
@@ -708,6 +715,28 @@ a {
   background: #fbf9ff;
   cursor: pointer;
   transition: all 0.15s ease;
+}
+
+.chat-list__item-main {
+  flex: 1;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.chat-list__item .chat-list__item-delete {
+  color: #c62828;
+  border-color: #f2b3b3;
+  background: #fff;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.chat-list__item .chat-list__item-delete:hover {
+  background: #fbe9e9;
 }
 
 .chat-list__item--active {

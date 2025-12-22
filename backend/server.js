@@ -9,13 +9,14 @@ import { Server as SocketIOServer } from "socket.io";
 import ObjectItem from "./models/ObjectItem.js";
 import User from "./models/User.js";
 import Message from "./models/Message.js";
+import Notification from "./models/Notification.js";
 import { requireAuth } from "./middleware/requireAuth.js";
 
 dotenv.config();
 
 const app = express();
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: "10mb" }));
 
 const PORT = process.env.PORT || 4000;
 const httpServer = http.createServer(app);
@@ -76,7 +77,7 @@ app.get("/api/objects", async (_req, res) => {
 
 app.post("/api/objects", requireAuth, async (req, res) => {
   try {
-    const { title, description, location, type, date, photoUrl } = req.body;
+    const { title, description, location, category, type, date, photoUrl } = req.body;
     if (!title || !description || !location || !type || !date) {
       return res.status(400).json({ message: "Campos obrigatórios em falta" });
     }
@@ -84,6 +85,7 @@ app.post("/api/objects", requireAuth, async (req, res) => {
       title,
       description,
       location,
+      category,
       type,
       date,
       photoUrl,
@@ -182,9 +184,31 @@ app.get("/api/chats", requireAuth, async (req, res) => {
       }
     });
 
-    ownedObjects.forEach((obj) => {
-      addConversation(obj._id, obj.title, obj.type, obj.owner);
+    const missingIds = new Set();
+    conversations.forEach((convo) => {
+      convo.participants.forEach((participant) => {
+        if (participant.id && !participant.name && !participant.email) {
+          missingIds.add(participant.id.toString());
+        }
+      });
     });
+    if (missingIds.size > 0) {
+      const users = await User.find({ _id: { $in: Array.from(missingIds) } })
+        .select("name email")
+        .lean();
+      const userMap = new Map(users.map((u) => [u._id.toString(), u]));
+      conversations.forEach((convo) => {
+        convo.participants.forEach((participant) => {
+          if (participant.id && !participant.name && !participant.email) {
+            const user = userMap.get(participant.id.toString());
+            if (user) {
+              participant.name = user.name;
+              participant.email = user.email;
+            }
+          }
+        });
+      });
+    }
 
     const list = Array.from(conversations.values())
       .map((c) => ({
@@ -204,6 +228,68 @@ app.get("/api/chats", requireAuth, async (req, res) => {
     res.json(list);
   } catch (err) {
     res.status(500).json({ message: "Erro ao listar conversas" });
+  }
+});
+
+app.delete("/api/chats/:objectId", requireAuth, async (req, res) => {
+  try {
+    const { objectId } = req.params;
+    const userId = req.user.sub;
+    const isOwner = await ObjectItem.exists({ _id: objectId, owner: userId });
+    const hasMessages = await Message.exists({
+      objectId,
+      $or: [{ userId }, { recipientId: userId }],
+    });
+    if (!isOwner && !hasMessages) {
+      return res.status(403).json({ message: "Sem permissões para remover esta conversa" });
+    }
+    if (isOwner) {
+      await Message.deleteMany({ objectId });
+    } else {
+      await Message.deleteMany({ objectId, $or: [{ userId }, { recipientId: userId }] });
+    }
+    await Notification.deleteMany({ userId, "data.objectId": objectId });
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ message: "Erro ao remover conversa" });
+  }
+});
+
+// Notifications
+app.get("/api/notifications", requireAuth, async (req, res) => {
+  try {
+    const notifications = await Notification.find({ userId: req.user.sub }).sort({ createdAt: -1 });
+    res.json(notifications);
+  } catch (err) {
+    res.status(500).json({ message: "Erro ao listar notificacoes" });
+  }
+});
+
+app.patch("/api/notifications/:id/read", requireAuth, async (req, res) => {
+  try {
+    const notification = await Notification.findOne({ _id: req.params.id, userId: req.user.sub });
+    if (!notification) {
+      return res.status(404).json({ message: "Notificacao nao encontrada" });
+    }
+    if (!notification.readAt) {
+      notification.readAt = new Date();
+      await notification.save();
+    }
+    res.json(notification);
+  } catch (err) {
+    res.status(500).json({ message: "Erro ao atualizar notificacao" });
+  }
+});
+
+app.patch("/api/notifications/read-all", requireAuth, async (req, res) => {
+  try {
+    await Notification.updateMany(
+      { userId: req.user.sub, readAt: null },
+      { $set: { readAt: new Date() } }
+    );
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ message: "Erro ao atualizar notificacoes" });
   }
 });
 
@@ -259,6 +345,30 @@ io.on("connection", (socket) => {
         userEmail: userDoc.email,
         recipientId: targetUserId,
       });
+      let notificationPayload = null;
+      if (targetUserId && targetUserId.toString() !== userDoc._id.toString()) {
+        const notification = await Notification.create({
+          userId: targetUserId,
+          type: "message",
+          title: "Nova mensagem",
+          body: `${userDoc.name} enviou-te uma mensagem`,
+          data: {
+            objectId: objectId.toString(),
+            messageId: message._id.toString(),
+            senderId: userDoc._id.toString(),
+          },
+        });
+        notificationPayload = {
+          _id: notification._id,
+          userId: notification.userId,
+          type: notification.type,
+          title: notification.title,
+          body: notification.body,
+          data: notification.data,
+          readAt: notification.readAt,
+          createdAt: notification.createdAt,
+        };
+      }
       const payload = {
         _id: message._id,
         objectId: message.objectId,
@@ -272,6 +382,9 @@ io.on("connection", (socket) => {
       const targets = [objectId.toString(), userDoc._id.toString()];
       if (targetUserId) targets.push(targetUserId.toString());
       io.to(targets).emit("message", payload);
+      if (notificationPayload && targetUserId) {
+        io.to(targetUserId.toString()).emit("notification", notificationPayload);
+      }
     } catch (err) {
       // Optionally log errors
     }

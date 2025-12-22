@@ -6,11 +6,29 @@ import { useAuth } from "../context/AuthContext";
 const initialForm = {
   title: "",
   description: "",
+  category: "",
   location: "",
   type: "Perdido",
   date: "",
   photoUrl: "",
 };
+const categoryOptions = [
+  "Eletronicos",
+  "Documentos",
+  "Roupas",
+  "Acessorios",
+  "Outros",
+];
+
+const locationOptions = [
+  "Bar da ESTG",
+  ...Array.from({ length: 11 }, (_, i) => `Sala 1.${i + 1}`),
+  ...Array.from({ length: 11 }, (_, i) => `Sala 2.${i + 1}`),
+  ...Array.from({ length: 11 }, (_, i) => `Sala 3.${i + 1}`),
+  "Biblioteca",
+  "Cantina",
+  "Auditorio",
+];
 
 function Create() {
   const navigate = useNavigate();
@@ -135,7 +153,7 @@ function Create() {
         </label>
 
         <label className="field">
-          <span>Descricao</span>
+          <span>Descrição</span>
           <textarea
             required
             name="description"
@@ -149,24 +167,25 @@ function Create() {
         <div className="two-col">
           <label className="field">
             <span>Categoria</span>
-            <input
-              type="text"
-              name="category"
-              placeholder="Ex.: Eletronicos"
-              value={form.category || ""}
-              onChange={handleChange}
-            />
+           <select required name="category" value={form.category} onChange={handleChange}>
+              <option value="">Seleciona</option>
+              {categoryOptions.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
           </label>
           <label className="field">
-            <span>Localizacao</span>
-            <input
-              required
-              type="text"
-              name="location"
-              placeholder="Ex.: Sala 1.3 ou Refeitorio"
-              value={form.location}
-              onChange={handleChange}
-            />
+            <span>Localização</span>
+            <select required name="location" value={form.location} onChange={handleChange}>
+              <option value="">Seleciona</option>
+              {locationOptions.map((loc) => (
+                <option key={loc} value={loc}>
+                  {loc}
+                </option>
+              ))}
+            </select>
           </label>
         </div>
 

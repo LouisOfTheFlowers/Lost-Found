@@ -106,6 +106,13 @@ function ChatPanel({ objectId, ownerId }) {
         return isFromContact || isFromOwner;
       });
     }
+    if (!ownerIdStr) {
+      return messages.filter((msg) => {
+        const senderId = normalizeId(msg.userId);
+        const recipientId = normalizeId(msg.recipientId);
+        return senderId === currentUserId || recipientId === currentUserId;
+      });
+    }
     return messages.filter((msg) => {
       const senderId = normalizeId(msg.userId);
       const recipientId = normalizeId(msg.recipientId);

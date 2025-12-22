@@ -3,9 +3,11 @@ import { useLocation, useNavigate } from "react-router-dom";
 import api from "../api/api";
 import ChatPanel from "../components/ChatPanel";
 import { useAuth } from "../context/AuthContext";
+import { useNotifications } from "../context/NotificationContext";
 
 function ChatInbox() {
   const { user } = useAuth();
+  const { markAllRead } = useNotifications();
   const location = useLocation();
   const navigate = useNavigate();
   const [conversations, setConversations] = useState([]);
@@ -69,10 +71,41 @@ function ChatInbox() {
     }
   }, [paramObjectId]);
 
+  useEffect(() => {
+    markAllRead();
+  }, [markAllRead]);
+
+  const getCounterpartName = (conv) => {
+    const currentId = user?.id;
+    if (!currentId) return "Utilizador";
+    const participants = conv?.participants || [];
+    const other = participants.find((p) => p.id && p.id !== currentId);
+    return other?.name || other?.email || "unknown user";
+  };
+
   const selectedConversation = useMemo(
     () => conversations.find((c) => c.objectId === selectedId),
     [conversations, selectedId]
   );
+  const selectedCounterpartName = selectedConversation ? getCounterpartName(selectedConversation) : "Utilizador";
+
+  const handleDeleteConversation = async (objectId) => {
+    if (!objectId) return;
+    const ok = window.confirm("Apagar esta conversa?");
+    if (!ok) return;
+    try {
+      await api.delete(`/chats/${objectId}`);
+      setConversations((prev) => {
+        const remaining = prev.filter((c) => c.objectId !== objectId);
+        if (selectedId === objectId) {
+          setSelectedId(remaining[0]?.objectId || "");
+        }
+        return remaining;
+      });
+    } catch (err) {
+      setError("Nao foi possivel remover a conversa.");
+    }
+  };
 
   return (
     <div className="page">
@@ -108,23 +141,32 @@ function ChatInbox() {
               {conversations.map((conv) => {
                 const isActive = conv.objectId === selectedId;
                 const lastSnippet = conv.lastMessage?.content || "Sem mensagens ainda.";
+                const counterpartName = getCounterpartName(conv);
                 return (
-                  <button
-                    key={conv.objectId}
-                    type="button"
-                    className={`chat-list__item ${isActive ? "chat-list__item--active" : ""}`}
-                    onClick={() => setSelectedId(conv.objectId)}
-                  >
-                    <div className="chat-list__title">
-                      <span className={`badge ${conv.type === "Encontrado" ? "badge--found" : "badge--lost"}`}>
-                        {conv.type || "Anúncio"}
-                      </span>
-                      <strong>{conv.title || "Anúncio"}</strong>
-                    </div>
-                    <p className="muted" style={{ margin: "0.15rem 0 0" }}>
-                      {lastSnippet}
-                    </p>
-                  </button>
+                  <div key={conv.objectId} className={`chat-list__item ${isActive ? "chat-list__item--active" : ""}`}>
+                    <button
+                      type="button"
+                      className="chat-list__item-main"
+                      onClick={() => setSelectedId(conv.objectId)}
+                    >
+                      <div className="chat-list__title">
+                        <span className={`badge ${conv.type === "Encontrado" ? "badge--found" : "badge--lost"}`}>
+                          {conv.type || "Anuncio"}
+                        </span>
+                        <strong>{counterpartName}</strong>
+                      </div>
+                      <p className="muted" style={{ margin: "0.15rem 0 0" }}>
+                        {lastSnippet}
+                      </p>
+                    </button>
+                    <button
+                      type="button"
+                      className="ghost-btn chat-list__item-delete"
+                      onClick={() => handleDeleteConversation(conv.objectId)}
+                    >
+                      Apagar
+                    </button>
+                  </div>
                 );
               })}
             </div>
@@ -134,8 +176,8 @@ function ChatInbox() {
               <>
                 <div className="chat-stage__header">
                   <div>
-                    <p className="eyebrow">Anúncio</p>
-                    <h3>{selectedConversation.title || "Anúncio"}</h3>
+                    <p className="eyebrow">Utilizador</p>
+                    <h3>{selectedCounterpartName}</h3>
                   </div>
                   <span className={`badge ${selectedConversation.type === "Encontrado" ? "badge--found" : "badge--lost"}`}>
                     {selectedConversation.type || "Anúncio"}

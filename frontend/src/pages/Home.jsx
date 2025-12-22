@@ -2,6 +2,14 @@
 import api from "../api/api";
 import ObjectCard from "../components/ObjectCard";
 
+const categoryOptions = [
+  "Eletronicos",
+  "Documentos",
+  "Roupas",
+  "Acessorios",
+  "Outros",
+];
+
 const locationOptions = [
   "Bar da ESTG",
   ...Array.from({ length: 11 }, (_, i) => `Sala 1.${i + 1}`),
@@ -19,6 +27,7 @@ function Home() {
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("Todos");
   const [locationFilter, setLocationFilter] = useState("Todos");
+  const [categoryFilter, setCategoryFilter] = useState("Todos");
 
   useEffect(() => {
     let active = true;
@@ -55,15 +64,17 @@ function Home() {
     return objects.filter((obj) => {
       const matchesType = typeFilter === "Todos" || obj.type === typeFilter;
       const matchesLocation = locationFilter === "Todos" || obj.location === locationFilter;
+      const matchesCategory = categoryFilter === "Todos" || obj.category === categoryFilter;
       const matchesSearch = `${obj.title} ${obj.description}`
         .toLowerCase()
         .includes(search.trim().toLowerCase());
-      return matchesType && matchesLocation && matchesSearch;
+      return matchesType && matchesLocation && matchesCategory && matchesSearch;
     });
-  }, [objects, search, typeFilter, locationFilter]);
+  }, [objects, search, typeFilter, locationFilter, categoryFilter]);
 
   return (
     <div className="page home-page">
+    
       <section className="home-hero card">
         <div>
           <p className="eyebrow">IPVC Lost + Found</p>
@@ -71,10 +82,22 @@ function Home() {
           <p className="muted">Explore, filtre e acompanhe objetos perdidos e encontrados no campus.</p>
         </div>
       </section>
+      <section className="filter-bar card">
+        <div className="filter-item stretch">
+          <span className="filter-label">Pesquisar</span>
+          <input
+            type="search"
+            placeholder="Procure por titulo ou descricao"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+      </section>
+        
 
       <section className="filter-bar card">
         <div className="filter-item">
-          <span className="filter-label">Categoria</span>
+          <span className="filter-label">Tipo</span>
           <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
             <option>Todos</option>
             <option value="Perdido">Perdido</option>
@@ -92,14 +115,17 @@ function Home() {
             ))}
           </select>
         </div>
-        <div className="filter-item stretch">
-          <span className="filter-label">Pesquisar</span>
-          <input
-            type="search"
-            placeholder="Procure por titulo ou descricao"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+        
+        <div className="filter-item">
+           <span className="filter-label">Categoria</span>
+          <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
+            <option>Todos</option>
+            {categoryOptions.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
         </div>
       </section>
 

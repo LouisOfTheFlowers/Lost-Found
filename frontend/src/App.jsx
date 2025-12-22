@@ -10,61 +10,64 @@ import ObjectDetails from "./pages/ObjectDetails";
 import ChatInbox from "./pages/ChatInbox";
 import Profile from "./pages/Profile";
 import { AuthProvider } from "./context/AuthContext";
+import { NotificationProvider } from "./context/NotificationContext";
 import "./index.css";
 
 function App() {
   return (
     <AuthProvider>
-      <Router>
-        <Navbar />
-        <main className="container">
-          <Routes>
-            <Route
-              path="/"
-              element={
-                <PrivateRoute>
-                  <Home />
-                </PrivateRoute>
-              }
-            />
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
-            <Route
-              path="/create"
-              element={
-                <PrivateRoute>
-                  <Create />
-                </PrivateRoute>
-              }
-            />
-            <Route
-              path="/chat"
-              element={
-                <PrivateRoute>
-                  <ChatInbox />
-                </PrivateRoute>
-              }
-            />
-            <Route
-              path="/profile"
-              element={
-                <PrivateRoute>
-                  <Profile />
-                </PrivateRoute>
-              }
-            />
-            <Route
-              path="/object/:id"
-              element={
-                <PrivateRoute>
-                  <ObjectDetails />
-                </PrivateRoute>
-              }
-            />
-          </Routes>
-        </main>
-        <Footer />
-      </Router>
+      <NotificationProvider>
+        <Router>
+          <Navbar />
+          <main className="container">
+            <Routes>
+              <Route
+                path="/"
+                element={
+                  <PrivateRoute>
+                    <Home />
+                  </PrivateRoute>
+                }
+              />
+              <Route path="/login" element={<Login />} />
+              <Route path="/register" element={<Register />} />
+              <Route
+                path="/create"
+                element={
+                  <PrivateRoute>
+                    <Create />
+                  </PrivateRoute>
+                }
+              />
+              <Route
+                path="/chat"
+                element={
+                  <PrivateRoute>
+                    <ChatInbox />
+                  </PrivateRoute>
+                }
+              />
+              <Route
+                path="/profile"
+                element={
+                  <PrivateRoute>
+                    <Profile />
+                  </PrivateRoute>
+                }
+              />
+              <Route
+                path="/object/:id"
+                element={
+                  <PrivateRoute>
+                    <ObjectDetails />
+                  </PrivateRoute>
+                }
+              />
+            </Routes>
+          </main>
+          <Footer />
+        </Router>
+      </NotificationProvider>
     </AuthProvider>
   );
 }
